@@ -55,6 +55,7 @@ ARG BREW_INSTALL_URL=https://raw.githubusercontent.com/Linuxbrew/install/master/
 ARG PNPM_INSTALL_URL=https://get.pnpm.io/install.sh
 ARG PYENV_INSTALL_URL=https://pyenv.run
 ARG CURSOR_AGENT_INSTALL_URL=https://cursor.com/install
+ARG BREW_HOME=/home/linuxbrew/.linuxbrew
 ARG ENABLE_CURSOR
 ARG ENABLE_CODEX
 ARG ENABLE_GEMINI
@@ -64,13 +65,13 @@ COPY --chown=${USER_NAME}:${GROUP_NAME} ./docker/al2023/ssh/ .ssh
 COPY --chown=${USER_NAME}:${GROUP_NAME} ./docker/al2023/git-functions .bashrc.d/git-functions
 COPY --chown=${USER_NAME}:${GROUP_NAME} ./docker/al2023/pnpm .bashrc.d/pnpm
 RUN set -ex && curl -fsSL ${PYENV_INSTALL_URL} | bash && \
-  if [ "${ENABLE_PNPM}" = "true" ]; then curl -fsSL ${PNPM_INSTALL_URL} | sh; pnpm setup; export PATH="${PNPM_HOME}/bin:${PATH}"; NPM_CMD=pnpm; else NPM_CMD=npm; fi && \
+  if [ "${ENABLE_PNPM}" = "true" ]; then curl -fsSL ${PNPM_INSTALL_URL} | sh; export PATH="${PNPM_HOME}/bin:${PATH}"; NPM_CMD=pnpm; else NPM_CMD=npm; fi && \
   ${PYENV_ROOT}/bin/pyenv install ${PYTHON_VERSION} && \
   ${PYENV_ROOT}/bin/pyenv local ${PYTHON_VERSION} && \
   sh -c "$(curl -fsSL ${BREW_INSTALL_URL})" && \
+  eval "$(${BREW_HOME}/bin/brew shellenv)" && \
   find .ssh -type f ! -name '*.pub' -exec chmod 600 {} \; && \
   rm .ssh/.gitignore && \
-  AGENTS="${ENABLE_CODEX:+@openai/codex} ${ENABLE_GEMINI:+@google/gemini-cli} ${ENABLE_CLAUDE:+@anthropic-ai/claude-code}" && \
+  AGENTS="${ENABLE_CODEX:+codex} ${ENABLE_CLAUDE:+claude-code} ${ENABLE_GEMINI:+antigravity-cli}" && \
   echo "AGENTS: ${AGENTS}" && \
-  if [ "${ENABLE_CURSOR}" = "true" ]; then curl ${CURSOR_AGENT_INSTALL_URL} -fsS | bash; fi && \
-  if [ "${AGENTS}" != "  " ]; then ${NPM_CMD} install -g ${AGENTS}; fi
+  if [ -n "$(echo ${AGENTS})" ]; then ${BREW_HOME}/bin/brew install --cask ${AGENTS}; fi
